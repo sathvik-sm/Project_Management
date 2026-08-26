@@ -31,7 +31,7 @@
             })
             const data = await result.json();
              if (result.ok) { //Since status code is ok!
-                window.location.href = `/projects/${project._id}`;
+                return window.location.href = `/projects/${project._id}`;
             }else {
                 alert(data.error);
             }

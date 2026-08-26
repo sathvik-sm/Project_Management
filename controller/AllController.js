@@ -98,6 +98,13 @@ module.exports.create_post = async(req,res)=>{
         res.status(201).json({message: 'Project created successfully' });
     }
     catch(err){
+        if (err.code === 11000) {
+        return res.status(400).json({
+            errors: {
+                name: 'A project with this name already exists!'
+            }
+        });
+        }
         console.log(err);
         res.status(400).json({errors});
     }

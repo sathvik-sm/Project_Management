@@ -22,7 +22,7 @@
             });
             const data = await result.json();
             if(result.ok){
-                window.location = `/projects`;
+                return window.location = `/projects`;
             }
         }catch(err){
             console.log(err);
