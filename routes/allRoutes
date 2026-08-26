@@ -1,6 +1,7 @@
 const Controller = require('../controller/AllController');
 
 const { Router } = require('express');
+const {requireAuth, checkUser} = require('../middleware/authentication'); 
 
 const router = Router();
 
@@ -12,4 +13,21 @@ router.post('/login',Controller.login_post);
 
 router.get('/logout',Controller.logout_get);
 
+//Protected Routes:
+router.get('/dashboard',requireAuth,Controller.dashboard_get);
+
+router.get('/projects/create', requireAuth, (req, res) => {
+    res.render('create');
+});
+
+router.post('/projects/create',requireAuth,Controller.create_post);
+
+router.get('/projects',requireAuth,Controller.projects_get);
+router.get('/projects/:id',requireAuth,Controller.project_single_get);
+
+
+router.get('/projects/:id/edit', requireAuth, Controller.project_edit_get);
+router.put('/projects/:id/edit',requireAuth,Controller.project_edit_put);
+
+router.delete('/projects/:id/delete',requireAuth,Controller.project_delete);
 module.exports = router;

@@ -1,0 +1,43 @@
+<form>
+    <label>Project Name</label>
+    <input
+        type="text"
+        name="name"
+        value="<%= project.name %>"
+    >
+
+    <label>Description</label>
+    <textarea name="description"><%= project.description %></textarea>
+
+    <button>Save Changes</button>
+</form>
+
+<script>
+    const form = document.querySelector('form');
+    const project = <%- JSON.stringify(project) %>;
+    form.addEventListener('submit',async(event) =>{
+        event.preventDefault();
+        const name = form.name.value.trim();
+        const description = form.description.value;
+        if (name === '') {
+            alert('Project name cannot be empty!');
+            return;
+        }
+        try{
+            const result = await fetch(`/projects/${project._id}/edit`,{
+                method:'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ name, description })
+            })
+            const data = await result.json();
+             if (result.ok) { //Since status code is ok!
+                window.location.href = `/projects/${project._id}`;
+            }else {
+                alert(data.error);
+            }
+        }catch(err){
+            console.log(err);
+        }
+    })
+    
+</script>

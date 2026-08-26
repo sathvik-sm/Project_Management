@@ -1,0 +1,31 @@
+<%- include('partials/header') -%>
+<!--In the controller I have made sure that this page is called only if a project exists!-->
+<div>
+    <h2><%= project.name %></h2>
+    <p><%= project.description %></p>
+    <a href="/projects/<%= project._id %>/edit">
+         <button> Edit </button>
+    </a>
+</div>
+<form id="deleteForm">
+    <button type="submit">Delete Project</button>
+</form>
+<script>
+    const project = <%- JSON.stringify(project) %>;
+    const deleteForm = document.querySelector('#deleteForm');
+    deleteForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        try{
+            const result = await fetch (`/projects/${project._id}/delete`,{
+                method:'DELETE',
+                headers: {'Content-Type': 'application/json'}
+            });
+            const data = await result.json();
+            if(result.ok){
+                window.location = `/projects`;
+            }
+        }catch(err){
+            console.log(err);
+        }
+});
+</script>

@@ -1,2 +1,44 @@
 <% -include('partials/header') -%>
 <link rel="stylesheet" href="">
+<form>
+    <h2>Project Name</h2>
+    <label for="name">Project Name</label>
+    <input id="name" name="name" required>
+    <div class="name error"></div> <!--This space is to display error if an error occurs in email!-->
+    <label for="description">Description</label>
+    <input type="description" id="description" name="description" required> <!--The type password will make sure when you are typing password you get those black dots!-->
+    <div class="description error"></div>
+    <button>Sign up</button>
+</form>
+
+<script>
+    const form = document.querySelector('form');
+    const nameError = document.querySelector('.name.error');
+    const descriptionError = document.querySelector('.description.error');
+
+    form.addEventListener('submit', async (event)=>{
+        event.preventDefault();
+        const name = form.name.value;
+        const description = form.description.value;
+        try{
+            const result = await fetch('/projects/create',{
+                method:'POST',
+                body:JSON.stringify({name,description}),
+                headers: {
+                    'Content-Type': 'application/json'
+                    }
+            });
+            if(result.ok){ //From the server we send a staus code of 201, so result.ok will be true if creation was successful!
+                window.location.href = `/projects`;
+            }
+            const data = await result.json();
+            if(data.errors){
+                nameError.textContent = data.errors.name;
+                descriptionError.textContent = data.errors.description;
+            }
+        }
+        catch(err){
+            console.log(err);
+        }
+    });
+</script>

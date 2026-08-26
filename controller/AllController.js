@@ -1,6 +1,8 @@
 const User = require('../model/employeeSchema');
 const jwt = require('jsonwebtoken');
+const Project = require('../model/projectSchema');
 const {requireAuth, checkUser} = require('../middleware/authentication'); 
+const { name } = require('ejs');
 const handleErrors = (err) =>{
     console.log(err);
     let errors = { email: '',password:''};
@@ -67,6 +69,9 @@ module.exports.login_post = async (req,res)=>{
 
 //Signup
 module.exports.signup_get = (req,res) =>{
+    if(req.user){
+        return res.redirect('dashboard'); //Make sure you return otherwise it goes below & renders the signup page! Error you will get: Error [ERR_HTTP_HEADERS_SENT]: Cannot set headers after they are sent to the client -> Once Express sends the first response, it can't send another response
+    }
     res.render('signup');
 }
 
@@ -84,6 +89,147 @@ module.exports.signup_post = async (req,res) =>{
     }
 }
 
+//Projects:
+module.exports.create_post = async(req,res)=>{
+    const {name,description} = req.body;
+    const owner = req.user._id; //Check authentication.js -> I am sending in the user details in the response object!
+    try{
+        const NewProject = await Project.create({name,description,owner});
+        res.status(201).json({message: 'Project created successfully' });
+    }
+    catch(err){
+        console.log(err);
+        res.status(400).json({errors});
+    }
+}
+
+module.exports.projects_get = async(req,res) =>{
+    try{
+        const projects = await Project.find({owner: req.user._id});
+        res.render('projects', { projects }); //projects will be an array of all the projects that are associated with this user id -> We are sending it to projects.ejs as an object called projects, access it there & view it there!
+    }
+    catch(err){
+        console.log(err);
+    }
+}
+
+module.exports.project_single_get = async(req,res) =>{
+    try{
+
+        const project = await Project.findById(req.params.id);
+
+        if (!project) {  //Why put this condition, shouldn't it throw an error if the project doesn't exist & ideally we catch it? req.params.id = "64abc1234567890123456789"The ID has the correct format, but there is no project with that _id. -> So project will store null rather than throwing an error!
+            return res.status(404).send('Project not found');
+        }
+
+        if (project.owner.toString() !== req.user._id.toString()) {
+            return res.status(403).send('Not authorized');
+        }
+        res.render('project',{project});
+        }catch(err){
+            console.log(err);
+            res.status(400).json({err});
+        }
+/*
+you can make MongoDB check both conditions at once:
+const project = await Project.findOne({
+    _id: req.params.id,
+    owner: req.user._id
+});
+
+Then:
+if (!project){
+    return res.status(404).send('Project not found or you are not authorized');
+}
+*/
+}
+
+module.exports.project_edit_get = async (req, res) => {
+    try {
+        const project = await Project.findById(req.params.id);
+
+        if (!project) {
+            return res.status(404).send('Project not found');
+        }
+
+        if (project.owner.toString() !== req.user._id.toString()) {
+            return res.status(403).send('Not authorized');
+        }
+
+        res.render('edit-project', { project });
+
+    } catch (err) {
+        console.log(err);
+        res.status(400).send('Invalid project ID');
+    }
+};
+
+module.exports.project_edit_put = async (req,res) =>{
+     const { name, description } = req.body;
+    const userId = req.user._id;
+
+    if (!name || name.trim() === '') {
+        return res.status(400).json({
+            error: 'Project name cannot be empty'
+        });
+    }
+    try{
+        const project = await Project.findById(req.params.id);
+        /* Observe I am not using the findByIdAndUpdate because there's a problem for your authorization requirement.
+        You need to make sure the project belongs to the logged-in user. That check is done below: */
+        if(!project){
+            return res.status(403).json({
+                error: 'Project Does Not exist!'
+            });
+        }
+        if(project.owner.toString() !== userId.toString()){
+            return res.status(403).json({
+                error: 'You are not authorized to edit this project'
+            });
+        }
+        //we come here only if the user is authorized success:
+        project.name = name;
+        project.description = description;
+        await project.save();
+
+        res.status(200).json({
+            success: true //Since it's a success I will redirect from the front end! 
+        }); 
+    }catch (err) {
+        console.log(err);
+        res.status(500).json({
+            error: 'Server error'
+        });
+    }
+    
+}
+
+module.exports.project_delete = async (req,res) =>{
+    const userId = req.user._id;
+    const projectId = req.params.id; //This will be just a string not an object!
+    try{
+        const project = await Project.findById(projectId);
+        if(!project){
+            return res.status(403).json({
+                error: 'Project Does Not exist!'
+            });
+        }
+        if(userId.toString() !== project.owner.toString()){
+            return res.status(403).json({
+                error: 'You are not authorized to edit this project'
+            });
+        }
+        await project.deleteOne(); //We already have retrieved the project object above!
+        res.status(200).json({
+            success: true //Since it's a success I will redirect from the front end! 
+        }); 
+    }catch(err){
+        console.log(err);
+        res.status(500).json({
+            error: 'Server error'
+        });
+    }
+}
 module.exports.logout_get = (req,res) =>{
     res.cookie('jwt','',{maxAge:1});
     res.redirect('/');

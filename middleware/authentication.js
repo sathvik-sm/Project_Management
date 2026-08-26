@@ -33,6 +33,25 @@ const checkUser = (req,res,next) =>{
                 let user = await User.findById(decodedToken.id);  //In the payload of the token we have defined an id property
                 //The locals method on the response object, helps us send data into the views!
                 res.locals.userViews = user; //userViews is just a variable name that will be accessible in the views folder
+
+/*userViews will only be accessible in the EJS, but I want to attach the user-details to req-object, if they are a verified user,
+so That I can access it in the req object-> & whenever a verified user creates a project -> I can just take the _id of this
+verified user & make him/her the owner of the project!
+Now btw you can make your requireAuth a bit cleaner -> Haven't done it tho:
+
+requireAuth simply make sure a user exists -> CLEANER!
+
+const requireAuth = (req, res, next) => {
+
+    if (req.user) { // checkUser identify the user, if the req object has a property called user, that means they are verified!
+        next();
+    } else {
+        res.redirect('/login');
+    }
+
+};
+
+*/              req.user = user;
                 next();
             }
         });
