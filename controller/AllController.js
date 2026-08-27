@@ -99,33 +99,38 @@ module.exports.create_post = async(req,res)=>{
     }
     catch(err){
         console.log(err);
-        res.status(400).json({errors});
+        res.status(400).json({  error: 'Could not create project'});
     }
 }
 
 module.exports.projects_get = async(req,res) =>{
-    try{
-        const projects = await Project.find({owner: req.user._id});
-        res.render('projects', { projects }); //projects will be an array of all the projects that are associated with this user id -> We are sending it to projects.ejs as an object called projects, access it there & view it there!
-    }
-    catch(err){
+    try {
+        const projects = await Project.find({ //I am returning the projects where the current user is either an owner or a member!
+            $or: [
+                { owner: req.user._id },
+                { members: req.user._id }
+            ]
+        });
+        res.render('projects', { projects });
+    }catch(err){
         console.log(err);
     }
 }
-
 module.exports.project_single_get = async(req,res) =>{
     try{
 
-        const project = await Project.findById(req.params.id);
+        const project = await Project.findById(req.params.id)
+        .populate('members','email') //As explained in project.ejs -> members will just have ObjectId But I want to find the document with that objectId & have it's email property saved!
+        .populate('owner','email'); //Similarly I have extracted the email of the owner -> I just don't want the owner's ObjectIDS
 
-        if (!project) {  //Why put this condition, shouldn't it throw an error if the project doesn't exist & ideally we catch it? req.params.id = "64abc1234567890123456789"The ID has the correct format, but there is no project with that _id. -> So project will store null rather than throwing an error!
-            return res.status(404).send('Project not found');
-        }
+        const isOwner = project.owner._id.toString() === req.user._id.toString();
 
-        if (project.owner.toString() !== req.user._id.toString()) {
+        const isMember = project.members.some(member => member._id.toString() === req.user._id.toString());
+        if (!isOwner && !isMember) {
             return res.status(403).send('Not authorized');
         }
-        res.render('project',{project});
+
+        res.render('project',{project,isOwner});
         }catch(err){
             console.log(err);
             res.status(400).json({err});
@@ -151,8 +156,8 @@ module.exports.project_edit_get = async (req, res) => {
         if (!project) {
             return res.status(404).send('Project not found');
         }
-
-        if (project.owner.toString() !== req.user._id.toString()) {
+//Important note on populate: Just go through comments in project_single_get controller above & project.ejs -> Then read the comment below!
+        if (project.owner.toString() !== req.user._id.toString()) { //Observe while getting the project I have not populated the owner property of the object, so Owner will just be an objectId, I am comparing the owner's ObjectID with the user._id that I send from my authentication.js-> if I had populated the owner property then I would have had to do: project.owner._id.toString()
             return res.status(403).send('Not authorized');
         }
 
@@ -222,6 +227,67 @@ module.exports.project_delete = async (req,res) =>{
         await project.deleteOne(); //We already have retrieved the project object above!
         res.status(200).json({
             success: true //Since it's a success I will redirect from the front end! 
+        }); 
+    }catch(err){
+        console.log(err);
+        res.status(500).json({
+            error: 'Server error'
+        });
+    }
+}
+
+//Members:
+module.exports.project_member_add_get  =  async (req,res)=>{
+    const userId = req.user._id;
+    const projectId = req.params.id; //This will be just a string not an object!
+    try{
+        const project = await Project.findById(projectId);
+        if(!project){
+            return res.status(403).json({
+                error: 'Project Does Not exist!'
+            });
+        }
+        if(userId.toString() !== project.owner.toString()){
+            return res.status(403).json({
+                error: 'You are not authorized to add members to this project'
+            });
+        }
+        res.render('member_add',{project,userId});
+    }catch(err){
+        console.log(err);
+        res.status(500).json({
+            error: 'Server error'
+        });
+    }
+}
+
+module.exports.project_member_add_post = async (req,res) =>{
+    const projectId = req.params.id;
+    const { email } = req.body;
+    const userId = req.user._id;
+    try{
+        const user = await User.findOne({email});
+        if(!user){
+            return res.status(403).json({
+                error: 'No employee linked to this email!'
+            });
+        }
+    
+        const project = await Project.findById(projectId);
+        if(!project){
+            return res.status(403).json({
+                error: 'Project Does Not exist!'
+            });
+        }
+        if(userId.toString() !== project.owner.toString()){
+            return res.status(403).json({
+                error: 'You are not authorized to add members to this project'
+            });
+        }
+        project.members.push(user._id); //Our members property stores ObjectId of employeeSchema! Modifies the Mongoose document in memory
+        await project.save();//This actually saves it in MongoDB
+        res.status(200).json({
+            success: true 
         }); 
     }catch(err){
         console.log(err);

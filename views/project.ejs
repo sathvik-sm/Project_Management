@@ -1,16 +1,77 @@
 <%- include('partials/header') -%>
 <!--In the controller I have made sure that this page is called only if a project exists!-->
+
+<!-- members will be an array containing only the _id of the employees but using populate() I can replace the ObjectId with actual document it
+refers to! This is same to JOIN in SQL
+
+project.members -> is basically:
+[
+    ObjectId("456"),
+    ObjectId("789")
+]
+
+You can't do:
+member.email
+because member is just an ObjectId.
+With populate()
+You do:
+const project = await Project.findById(req.params.id)
+    .populate('members'); -> This will give all the proeperties including email,ObjectId & password rather write: .populate('members','email') -> This will return all members with their ObjectId & email
+
+
+Mongoose sees:
+ref: 'employee'
+and essentially says:
+"For each ID inside members, go find the corresponding document in the employee collection."
+Now you get something like:
+
+project.members = [
+    {
+        _id: "456",
+        email: "alice@gmail.com",
+        password: "...",
+    },
+    {
+        _id: "789",
+        email: "bob@gmail.com",
+        password: "...",
+    }
+]
+-->
 <div>
-    <h2><%= project.name %></h2>
-    <p><%= project.description %></p>
-    <a href="/projects/<%= project._id %>/edit">
-         <button> Edit </button>
+    <h2>Project Name:<%= project.name %></h2>
+    <h2>Owner: <%= project.owner.email %></h2>
+    <p>Description:<%= project.description %></p>
+    <p>
+        members:
+        <% if (project.members.length > 0) { %> 
+            <% project.members.forEach(member => { %>
+                <div>
+                    <p><%= member.email %></p>
+                </div>
+            <% }) %>
+        <% }else { %>
+            <h3>No members assigned to this project!</h3>
+        <% } %>
+    </p>
+    <% if (isOwner) { %>
+
+    <a href="/projects/<%= project._id %>/members">
+        <button type="button">Add Member</button>
     </a>
-</div>
-<form id="deleteForm">
-    <button type="submit">Delete Project</button>
-</form>
+    <button id="remove">Remove Member</button>
+
+
+    <a href="/projects/<%= project._id %>/edit">
+         <button> Edit Project Name/description </button>
+    </a>
+    <form id="deleteForm">
+        <button type="submit">Delete Project</button>
+    </form>
+
 <script>
+//I have added the script within the if statement, cuz in case if the user is not owner then they can't see the delete button/form & we will end up accessing deleteForm below -> which would be null for a member
+//delete
     const project = <%- JSON.stringify(project) %>;
     const deleteForm = document.querySelector('#deleteForm');
     deleteForm.addEventListener('submit', async (event) => {
@@ -27,5 +88,8 @@
         }catch(err){
             console.log(err);
         }
-});
+    });
+
 </script>
+    <% } %>
+</div>

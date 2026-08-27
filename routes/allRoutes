@@ -30,4 +30,9 @@ router.get('/projects/:id/edit', requireAuth, Controller.project_edit_get);
 router.put('/projects/:id/edit',requireAuth,Controller.project_edit_put);
 
 router.delete('/projects/:id/delete',requireAuth,Controller.project_delete);
+
+//Members:
+router.get('/projects/:id/members',requireAuth,Controller.project_member_add_get);
+router.post('/projects/:id/members',requireAuth,Controller.project_member_add_post);
+
 module.exports = router;

@@ -13,7 +13,11 @@ const projectSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId, //It will just store _id! -> This would be the id of the user who is creating the project, he will automatically be the user!
         ref: 'employee', //This tells Mongoose, The ObjectId stored in owner refers to a document from the employee model. -> We have created a model called "employee" -> Check employeeSchem.js
         required: true
-    }
+    },
+    members: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'employee'
+    }]
 });
 
 const Project = mongoose.model('Project',projectSchema);
